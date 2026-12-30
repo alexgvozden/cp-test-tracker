@@ -213,7 +213,7 @@ export async function seedIfEmpty(pool: Db, now: Date = new Date()): Promise<boo
 
     // 12 invoices across the three months before this one, so this month stays ready to invoice.
     const [ty, tm] = today.split('-').map(Number);
-    const monthStarts = [0, 1, 2].map((back) => {
+    const monthStarts = [1, 2, 3].map((back) => {
       const dt = new Date(Date.UTC(ty, tm - 1 - back, 1));
       return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-01`;
     });
