@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node --max-old-space-size=160 /app/api/dist/worker.js
