@@ -1,0 +1,21 @@
+{
+  "name": "quillmark",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Quillmark — time and project tracking for small design studios",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "npm run build -w api && npm run build -w web",
+    "test": "npm run test -w api && npm run test -w web",
+    "dev:api": "npm run dev -w api",
+    "dev:web": "npm run dev -w web",
+    "start": "node api/dist/server.js",
+    "worker": "node api/dist/worker.js"
+  }
+}
