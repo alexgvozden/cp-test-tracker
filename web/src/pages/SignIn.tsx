@@ -80,6 +80,7 @@ export function SignIn() {
         </form>
       </div>
       <div className="signin-art">
+        <img src="/brand/quillmark-seal.svg" alt="" className="signin-seal" width={72} height={72} />
         <h1>Every hour, neatly accounted for.</h1>
         <p>Track time against projects, keep an eye on budgets, and send clean invoices at the end of the month.</p>
         <DeskIllustration />

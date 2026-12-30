@@ -31,6 +31,7 @@ import {
 import {
   buildToday,
   buildWeek,
+  clientPayments,
   createEntry,
   createInvoiceForClientMonth,
   deleteEntry,
@@ -41,6 +42,7 @@ import {
   unbilledForClientMonth,
   updateEntry,
 } from './services.js';
+import { buildWorkloadReport } from './reports.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -90,7 +92,7 @@ export function createApp(db: Db) {
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
       const { rows } = await db.query(
         `select u.id, u.studio_id, u.name, u.email, u.password_hash, u.role, u.hourly_rate_cents,
-                s.name as studio_name, s.currency, s.week_start, s.timezone
+                s.name as studio_name, s.currency, s.week_start, s.timezone, s.payment_terms_days
            from users u join studios s on s.id = u.studio_id
           where lower(u.email) = $1 and u.active`,
         [email],
@@ -115,6 +117,7 @@ export function createApp(db: Db) {
           currency: r.currency,
           weekStart: r.week_start,
           timezone: r.timezone,
+          paymentTermsDays: r.payment_terms_days,
         },
       });
     }),
@@ -604,6 +607,23 @@ export function createApp(db: Db) {
     }),
   );
 
+  api.get(
+    '/clients/:id/payments',
+    requireOwner,
+    wrap(async (req, res) => {
+      const id = intParam(req.params.id, 'client');
+      const client = await db.query('select id, name from clients where id = $1 and studio_id = $2', [
+        id,
+        req.studio!.id,
+      ]);
+      if (client.rows.length === 0) throw new HttpError(404, 'That client was not found.');
+      res.json({
+        client: { id: client.rows[0].id, name: client.rows[0].name },
+        ...(await clientPayments(db, req.studio!, id)),
+      });
+    }),
+  );
+
   api.patch(
     '/clients/:id',
     requireOwner,
@@ -752,6 +772,15 @@ export function createApp(db: Db) {
         await db.query(`update invoices set status = 'paid', paid_at = now() where id = $1`, [id]);
       }
       res.json({ ok: true });
+    }),
+  );
+
+  // ---------- Reports ----------
+  api.get(
+    '/reports/workload',
+    requireOwner,
+    wrap(async (req, res) => {
+      res.json(await buildWorkloadReport(db, req.studio!));
     }),
   );
 
@@ -943,6 +972,8 @@ export function createApp(db: Db) {
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     if (req.path.startsWith('/api')) return next();
+    // Files that are not there (images, scripts) should answer 404, not the app page.
+    if (path.extname(req.path)) return next();
     res.sendFile(path.join(webDist, 'index.html'), (err) => {
       if (err) next();
     });

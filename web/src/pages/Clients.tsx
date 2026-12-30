@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { api, errorText } from '../lib/api';
-import { formatMinutes } from '../lib/format';
+import { formatDate, formatMinutes, formatMoney, formatMonth } from '../lib/format';
 import { EmptySketch, IconPlus } from '../components/Icons';
 
 interface Client {
@@ -103,12 +104,88 @@ function ClientForm({
   );
 }
 
+interface ClientPayments {
+  client: { id: number; name: string };
+  payments: { id: number; number: string; periodMonth: string; paidOn: string; currency: string; totalCents: number }[];
+  totalCents: number;
+  lastPaidOn: string;
+}
+
+function ClientPaymentsPanel({ clientId }: { clientId: number }) {
+  const [data, setData] = useState<ClientPayments | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get<ClientPayments>(`/clients/${clientId}/payments`)
+      .then((res) => {
+        if (alive) setData(res);
+      })
+      .catch((err) => {
+        if (alive) setError(errorText(err));
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [clientId]);
+
+  return (
+    <div className="payments-panel">
+      {loading ? (
+        <p className="small muted">Loading payments…</p>
+      ) : error ? (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      ) : data ? (
+        <>
+          <p className="small muted mb-12">
+            {data.payments.length} paid {data.payments.length === 1 ? 'invoice' : 'invoices'} ·{' '}
+            {formatMoney(data.totalCents, data.payments[0]?.currency ?? 'GBP')} received in total · last payment{' '}
+            {formatDate(data.lastPaidOn)}
+          </p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>For the month</th>
+                  <th>Paid on</th>
+                  <th className="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.payments.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <Link to={`/invoices/${p.id}`}>{p.number}</Link>
+                    </td>
+                    <td>{formatMonth(p.periodMonth)}</td>
+                    <td>{formatDate(p.paidOn)}</td>
+                    <td className="num">{formatMoney(p.totalCents, p.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function Clients() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [paymentsId, setPaymentsId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
 
   const load = useCallback(async () => {
@@ -208,6 +285,13 @@ export function Clients() {
                   </div>
                   <div className="head-actions">
                     {c.archived && <span className="badge">Archived</span>}
+                    <button
+                      type="button"
+                      className="btn btn-small"
+                      onClick={() => setPaymentsId((cur) => (cur === c.id ? null : c.id))}
+                    >
+                      {paymentsId === c.id ? 'Hide payments' : 'Payments'}
+                    </button>
                     <button type="button" className="btn btn-small" onClick={() => setEditingId(c.id)}>
                       Edit
                     </button>
@@ -225,6 +309,7 @@ export function Clients() {
                     {c.unbilledMinutes > 0 ? ' (ready to invoice)' : ''}
                   </span>
                 </div>
+                {paymentsId === c.id && <ClientPaymentsPanel clientId={c.id} />}
               </article>
             ),
           )}

@@ -15,6 +15,7 @@ export interface Studio {
   currency: string;
   weekStart: number;
   timezone: string;
+  paymentTermsDays: number;
 }
 
 interface MeResponse {

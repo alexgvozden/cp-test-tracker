@@ -5,6 +5,11 @@ All notable changes to Quillmark are recorded here. The format follows Keep a Ch
 ## [Unreleased]
 
 ### Added
+- Projects page filters by client and budget state, with a budget health summary of the projects shown.
+- Studio seal on the sign-in page and invoice sheets, and payment timing on paid invoices.
+- Payment terms in days on Settings, used as the due date for new invoices.
+- Payments panel per client on the Clients page, listing paid invoices and the last payment.
+- Workload by project on the Team page.
 - Today page with a running timer, today's entries and quick add.
 - Week grid of projects by days, edited in place.
 - Projects with budget hours, used time and people, plus a project page with paged entries and an SVG weekly chart.

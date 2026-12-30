@@ -77,6 +77,14 @@ export function InvoiceDetail() {
   }
 
   const totalMinutes = items.reduce((s, i) => s + i.minutes, 0);
+  const daysToPay = invoice.paidAt
+    ? Math.max(
+        0,
+        Math.round(
+          (new Date(invoice.paidAt).getTime() - new Date(`${invoice.issuedOn}T00:00:00Z`).getTime()) / 86400000,
+        ),
+      )
+    : 0;
 
   return (
     <div className="stack">
@@ -105,9 +113,12 @@ export function InvoiceDetail() {
 
       <article className="invoice-sheet">
         <div className="invoice-top">
-          <div>
-            <div className="invoice-title">{invoice.studioName}</div>
-            <p className="muted small">Quillmark Studio · Time and design services</p>
+          <div className="invoice-brand">
+            <img src="/quillmark-seal.svg" alt="Studio seal" className="invoice-seal" width={56} height={56} />
+            <div>
+              <div className="invoice-title">{invoice.studioName}</div>
+              <p className="muted small">Quillmark Studio · Time and design services</p>
+            </div>
           </div>
           <div className="right">
             <div className="eyebrow small muted" style={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}>
@@ -185,7 +196,7 @@ export function InvoiceDetail() {
 
         <p className="small muted mt-16">
           {invoice.status === 'paid' && invoice.paidAt
-            ? `Paid on ${formatTimestamp(invoice.paidAt)}. Thank you.`
+            ? `Paid on ${formatTimestamp(invoice.paidAt)} (${daysToPay} ${daysToPay === 1 ? 'day' : 'days'} after the issue date). Thank you.`
             : `Please pay by ${formatDate(invoice.dueOn)}. Each line is charged at the hourly rate in force on the day the work was done.`}
         </p>
       </article>
