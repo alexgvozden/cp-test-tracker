@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
+import { expressErrors } from '@continuous-product/server';
 import type { Db } from './db.js';
 import { hashPassword, verifyPassword } from './db.js';
 import { HttpError, errorMessage } from './errors.js';
@@ -978,6 +979,8 @@ export function createApp(db: Db) {
       if (err) next();
     });
   });
+
+  app.use(expressErrors());
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof HttpError) {

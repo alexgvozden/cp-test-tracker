@@ -1,6 +1,13 @@
+import { init, instrumentPg } from '@continuous-product/server';
 import { createApp } from './app.js';
 import { createPool, migrate } from './db.js';
 import { seedIfEmpty } from './seed.js';
+
+init({
+  key: process.env.CP_SERVER_KEY ?? '',
+  endpoint: 'https://continuousproduct.com',
+});
+instrumentPg((await import('pg')).default);
 
 async function main() {
   const pool = createPool();
