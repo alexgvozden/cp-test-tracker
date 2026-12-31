@@ -146,6 +146,45 @@ export function ProjectForm({ initial, clients, people, onSaved, onCancel }: Pro
   );
 }
 
+export function BudgetHealthStrip({ visible }: { visible: ProjectItem[] }) {
+  const health = useMemo(() => {
+    const budgeted = visible.filter((p) => p.budgetHours > 0);
+    const usedMinutes = visible.reduce((s, p) => s + p.usedMinutes, 0);
+    const budgetMinutes = budgeted.reduce((s, p) => s + p.budgetHours * 60, 0);
+    const overCount = budgeted.filter((p) => p.usedMinutes > p.budgetHours * 60).length;
+    const closest = [...budgeted].sort(
+      (a, b) => a.usedMinutes / (a.budgetHours * 60) - b.usedMinutes / (b.budgetHours * 60),
+    )[0];
+    return { usedMinutes, budgetMinutes, overCount, closest };
+  }, [visible]);
+
+  return (
+    <section className="card" aria-label="Budget health">
+      <div className="stat-strip">
+        <div className="stat">
+          <div className="stat-label">Projects shown</div>
+          <div className="stat-value">{visible.length}</div>
+          <div className="stat-sub">{health.overCount} over budget</div>
+        </div>
+        <div className="stat">
+          <div className="stat-label">Time used</div>
+          <div className="stat-value">{formatMinutes(health.usedMinutes)}</div>
+          <div className="stat-sub">of {formatMinutes(health.budgetMinutes)} budgeted</div>
+        </div>
+        {health.closest && (
+          <div className="stat">
+            <div className="stat-label">Closest to budget</div>
+            <div className="stat-value health-name">{health.closest.name}</div>
+            <div className="stat-sub">
+              {Math.round((health.closest.usedMinutes / (health.closest.budgetHours * 60)) * 100)}% used
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function Projects() {
   const { user } = useAuth();
   const isOwner = user?.role === 'owner';
@@ -272,27 +311,7 @@ export function Projects() {
             </div>
           </div>
 
-          <section className="card" aria-label="Budget health">
-            <div className="stat-strip">
-              <div className="stat">
-                <div className="stat-label">Projects shown</div>
-                <div className="stat-value">{visible.length}</div>
-                <div className="stat-sub">{health.overCount} over budget</div>
-              </div>
-              <div className="stat">
-                <div className="stat-label">Time used</div>
-                <div className="stat-value">{formatMinutes(health.usedMinutes)}</div>
-                <div className="stat-sub">of {formatMinutes(health.budgetMinutes)} budgeted</div>
-              </div>
-              <div className="stat">
-                <div className="stat-label">Closest to budget</div>
-                <div className="stat-value health-name">{health.closest.name}</div>
-                <div className="stat-sub">
-                  {Math.round((health.closest.usedMinutes / (health.closest.budgetHours * 60)) * 100)}% used
-                </div>
-              </div>
-            </div>
-          </section>
+          <BudgetHealthStrip visible={visible} />
         </>
       )}
 

@@ -6,6 +6,7 @@ All notable changes to Quillmark are recorded here. The format follows Keep a Ch
 
 ### Fixed
 - The client payments panel now shows an empty list for a client with no paid invoices.
+- The Projects page now shows its summary and project list when none of the projects have a budget in hours.
 
 ### Added
 - Projects page filters by client and budget state, with a budget health summary of the projects shown.
