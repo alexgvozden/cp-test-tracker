@@ -18,7 +18,8 @@ LABEL cp-try=1
 ARG RELEASE=dev
 ENV NODE_ENV=production \
     PORT=8080 \
-    RELEASE=${RELEASE}
+    RELEASE=${RELEASE} \
+    CP_RELEASE=${RELEASE}
 
 RUN mkdir -p /app /data \
     && chown -R node:node /app /data
