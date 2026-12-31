@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { formatMoney, initials, parseMoney } from '../lib/format';
+import { formatMinutes, formatMoney, initials, parseMoney } from '../lib/format';
 import { IconPlus } from '../components/Icons';
 
 interface Person {
@@ -11,6 +11,31 @@ interface Person {
   role: 'owner' | 'member';
   hourlyRateCents: number;
   running: boolean;
+}
+
+interface WorkloadPerson {
+  id: number;
+  name: string;
+  minutes: number;
+  amountCents: number;
+  sharePct: number;
+}
+
+interface WorkloadProject {
+  id: number;
+  name: string;
+  clientName: string;
+  minutes: number;
+  amountCents: number;
+  sharePct: number;
+  clientSharePct: number;
+  people: WorkloadPerson[];
+}
+
+interface WorkloadReport {
+  projects: WorkloadProject[];
+  totalMinutes: number;
+  totalCents: number;
 }
 
 function PersonRow({ person, currency, onSaved }: { person: Person; currency: string; onSaved: () => Promise<void> }) {
@@ -82,6 +107,7 @@ function PersonRow({ person, currency, onSaved }: { person: Person; currency: st
 export function Team() {
   const { studio } = useAuth();
   const [people, setPeople] = useState<Person[]>([]);
+  const [report, setReport] = useState<WorkloadReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -98,8 +124,12 @@ export function Team() {
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get<{ people: Person[] }>('/team');
-      setPeople(res.people);
+      const [teamRes, reportRes] = await Promise.all([
+        api.get<{ people: Person[] }>('/team'),
+        api.get<WorkloadReport>('/reports/workload'),
+      ]);
+      setPeople(teamRes.people);
+      setReport(reportRes);
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -218,6 +248,58 @@ export function Team() {
             <PersonRow key={p.id} person={p} currency={currency} onSaved={load} />
           ))}
         </div>
+      )}
+
+      {report && (
+        <section className="card" aria-label="Workload by project">
+          <h2>Workload by project</h2>
+          <p className="small muted mb-12">
+            {report.projects.length > 0 ? (
+              <>
+                All tracked time, grouped by project and person: <strong>{formatMinutes(report.totalMinutes)}</strong>{' '}
+                across {report.projects.length} {report.projects.length === 1 ? 'project' : 'projects'}, worth{' '}
+                <strong>{formatMoney(report.totalCents, currency)}</strong>.
+              </>
+            ) : (
+              'No tracked time yet.'
+            )}
+          </p>
+          {report.projects.length > 0 && (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Project</th>
+                    <th>Client</th>
+                    <th>People</th>
+                    <th className="num">Time</th>
+                    <th className="num">Of studio</th>
+                    <th className="num">Of client</th>
+                    <th className="num">Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.projects.map((p) => (
+                    <tr key={p.id}>
+                      <td className="strong">{p.name}</td>
+                      <td>{p.clientName}</td>
+                      <td
+                        className="small muted"
+                        title={p.people.map((x) => `${x.name}: ${x.sharePct}% of this project's time`).join('\n')}
+                      >
+                        {p.people.map((x) => x.name).join(', ')}
+                      </td>
+                      <td className="num">{formatMinutes(p.minutes)}</td>
+                      <td className="num">{p.sharePct}%</td>
+                      <td className="num">{p.clientSharePct}%</td>
+                      <td className="num">{formatMoney(p.amountCents, currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       <p className="small muted">

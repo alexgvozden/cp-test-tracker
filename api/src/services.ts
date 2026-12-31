@@ -270,6 +270,30 @@ export async function deleteEntry(
 
 // ---------- Invoicing ----------
 
+/** The paid invoices of one client, newest payment first, for the payments panel. */
+export async function clientPayments(db: Db, studio: Studio, clientId: number) {
+  const paid = await db.query(
+    `select id, number, period_month, paid_at, currency, total_cents
+       from invoices
+      where studio_id = $1 and client_id = $2 and status = 'paid'
+      order by paid_at desc, id desc`,
+    [studio.id, clientId],
+  );
+  const lastPaidAt = paid.rows[0].paid_at.toISOString();
+  return {
+    payments: paid.rows.map((r) => ({
+      id: Number(r.id),
+      number: r.number,
+      periodMonth: String(r.period_month).slice(0, 7),
+      paidOn: localDate(r.paid_at, studio.timezone),
+      currency: r.currency,
+      totalCents: Number(r.total_cents),
+    })),
+    totalCents: paid.rows.reduce((s, r) => s + Number(r.total_cents), 0),
+    lastPaidOn: localDate(new Date(lastPaidAt), studio.timezone),
+  };
+}
+
 export interface UnbilledRow {
   id: number;
   user_name: string;
@@ -385,7 +409,7 @@ export async function createInvoiceForClientMonth(
     }
 
     const today = localDate(now, studio.timezone);
-    const due = addDays(today, 14);
+    const due = addDays(today, studio.paymentTermsDays);
     const inv = await conn.query(
       `insert into invoices (studio_id, client_id, number, period_month, issued_on, due_on, status, currency, total_cents)
        values ($1, $2, $3, $4, $5, $6, 'sent', $7, $8)

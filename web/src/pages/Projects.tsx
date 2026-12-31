@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -157,6 +157,8 @@ export function Projects() {
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [clientFilter, setClientFilter] = useState('');
+  const [budgetFilter, setBudgetFilter] = useState<'all' | 'over' | 'within'>('all');
 
   const load = useCallback(async () => {
     try {
@@ -183,8 +185,31 @@ export function Projects() {
     ]);
   }, [isOwner]);
 
-  const visible = showArchived ? projects : projects.filter((p) => p.status === 'active');
+  const clientOptions = useMemo(() => {
+    const seen = new Map<number, string>();
+    for (const p of projects) if (!seen.has(p.clientId)) seen.set(p.clientId, p.clientName);
+    return [...seen.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [projects]);
+
+  const visible = projects.filter((p) => {
+    if (!showArchived && p.status === 'archived') return false;
+    if (clientFilter && String(p.clientId) !== clientFilter) return false;
+    if (budgetFilter === 'over' && !(p.budgetHours > 0 && p.usedMinutes > p.budgetHours * 60)) return false;
+    if (budgetFilter === 'within' && !(p.budgetHours > 0 && p.usedMinutes <= p.budgetHours * 60)) return false;
+    return true;
+  });
   const archivedCount = projects.filter((p) => p.status === 'archived').length;
+
+  const health = useMemo(() => {
+    const budgeted = visible.filter((p) => p.budgetHours > 0);
+    const usedMinutes = visible.reduce((s, p) => s + p.usedMinutes, 0);
+    const budgetMinutes = budgeted.reduce((s, p) => s + p.budgetHours * 60, 0);
+    const overCount = budgeted.filter((p) => p.usedMinutes > p.budgetHours * 60).length;
+    const closest = [...budgeted].sort(
+      (a, b) => a.usedMinutes / (a.budgetHours * 60) - b.usedMinutes / (b.budgetHours * 60),
+    )[0];
+    return { usedMinutes, budgetMinutes, overCount, closest };
+  }, [visible]);
 
   return (
     <div className="stack">
@@ -219,6 +244,58 @@ export function Projects() {
         </div>
       )}
 
+      {!loading && projects.length > 0 && (
+        <>
+          <div className="filter-bar">
+            <div className="field">
+              <label htmlFor="pf-filter-client">Client</label>
+              <select id="pf-filter-client" value={clientFilter} onChange={(e) => setClientFilter(e.target.value)}>
+                <option value="">All clients</option>
+                {clientOptions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="pf-filter-budget">Budget</label>
+              <select
+                id="pf-filter-budget"
+                value={budgetFilter}
+                onChange={(e) => setBudgetFilter(e.target.value as 'all' | 'over' | 'within')}
+              >
+                <option value="all">All budgets</option>
+                <option value="over">Over budget</option>
+                <option value="within">Within budget</option>
+              </select>
+            </div>
+          </div>
+
+          <section className="card" aria-label="Budget health">
+            <div className="stat-strip">
+              <div className="stat">
+                <div className="stat-label">Projects shown</div>
+                <div className="stat-value">{visible.length}</div>
+                <div className="stat-sub">{health.overCount} over budget</div>
+              </div>
+              <div className="stat">
+                <div className="stat-label">Time used</div>
+                <div className="stat-value">{formatMinutes(health.usedMinutes)}</div>
+                <div className="stat-sub">of {formatMinutes(health.budgetMinutes)} budgeted</div>
+              </div>
+              <div className="stat">
+                <div className="stat-label">Closest to budget</div>
+                <div className="stat-value health-name">{health.closest.name}</div>
+                <div className="stat-sub">
+                  {Math.round((health.closest.usedMinutes / (health.closest.budgetHours * 60)) * 100)}% used
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+
       {isOwner && showForm && (
         <ProjectForm
           clients={clients}
@@ -236,7 +313,9 @@ export function Projects() {
       ) : visible.length === 0 ? (
         <div className="card">
           <p className="muted">
-            No projects yet.{isOwner ? ' Use “New project” to add the first one.' : ' Ask the studio owner to add you to a project.'}
+            {projects.length === 0
+              ? `No projects yet.${isOwner ? ' Use “New project” to add the first one.' : ' Ask the studio owner to add you to a project.'}`
+              : 'No projects match these filters.'}
           </p>
         </div>
       ) : (

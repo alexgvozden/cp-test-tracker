@@ -231,7 +231,7 @@ export async function seedIfEmpty(pool: Db, now: Date = new Date()): Promise<boo
       { client: 7, month: monthStarts[0], status: 'sent' },
       { client: 4, month: monthStarts[0], status: 'sent' },
     ];
-    const studioRow = { id: studioId, name: 'Quillmark Studio', currency: 'GBP' as const, weekStart: 1, timezone: tz };
+    const studioRow = { id: studioId, name: 'Quillmark Studio', currency: 'GBP' as const, weekStart: 1, timezone: tz, paymentTermsDays: 14 };
     for (const item of plan) {
       // Issue the invoice on the first days of the following month.
       const following = addDays(item.month, 32).slice(0, 7) + '-01';

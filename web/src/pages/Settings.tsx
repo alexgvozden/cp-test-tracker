@@ -11,7 +11,7 @@ interface SettingsPerson {
 }
 
 interface SettingsData {
-  studio: { id: number; name: string; currency: string; weekStart: number; timezone: string };
+  studio: { id: number; name: string; currency: string; weekStart: number; timezone: string; paymentTermsDays: number };
   people: SettingsPerson[];
   canEdit: boolean;
 }
@@ -27,6 +27,7 @@ export function Settings() {
   const [studioName, setStudioName] = useState('');
   const [currency, setCurrency] = useState('GBP');
   const [weekStart, setWeekStart] = useState(1);
+  const [paymentTermsDays, setPaymentTermsDays] = useState('14');
   const [rates, setRates] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
@@ -36,6 +37,7 @@ export function Settings() {
       setStudioName(res.studio.name);
       setCurrency(res.studio.currency);
       setWeekStart(res.studio.weekStart);
+      setPaymentTermsDays(String(res.studio.paymentTermsDays));
       const r: Record<number, string> = {};
       for (const p of res.people) r[p.id] = (p.hourlyRateCents / 100).toFixed(2);
       setRates(r);
@@ -56,6 +58,11 @@ export function Settings() {
     if (!data) return;
     setError(null);
     setOk(null);
+    const terms = Number(paymentTermsDays);
+    if (!Number.isInteger(terms) || terms < 0 || terms > 120) {
+      setError('Enter payment terms in whole days, between 0 and 120.');
+      return;
+    }
     const parsedRates: { userId: number; hourlyRateCents: number }[] = [];
     for (const p of data.people) {
       const cents = parseMoney(rates[p.id] ?? '');
@@ -71,6 +78,7 @@ export function Settings() {
         studioName,
         currency,
         weekStart,
+        paymentTermsDays: terms,
         rates: parsedRates,
       });
       await refresh();
@@ -142,9 +150,24 @@ export function Settings() {
                 <option value={0}>Sunday</option>
               </select>
             </div>
+            <div className="field">
+              <label htmlFor="st-terms">Payment terms (days)</label>
+              <input
+                id="st-terms"
+                type="number"
+                min={0}
+                max={120}
+                step={1}
+                value={paymentTermsDays}
+                onChange={(e) => setPaymentTermsDays(e.target.value)}
+                disabled={!data.canEdit}
+                required
+              />
+            </div>
           </div>
           <p className="small muted mt-16">
-            Invoices already sent keep the currency they were made in. New invoices use the studio currency.
+            Invoices already sent keep the currency and due date they were made with. New invoices use the studio
+            currency and these payment terms.
           </p>
         </section>
 

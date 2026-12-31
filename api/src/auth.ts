@@ -20,6 +20,7 @@ export interface Studio {
   currency: 'GBP' | 'EUR' | 'USD';
   weekStart: number;
   timezone: string;
+  paymentTermsDays: number;
 }
 
 export interface AuthedRequest extends Request {
@@ -69,7 +70,7 @@ export function attachSession(db: Db) {
       if (!token) return next();
       const { rows } = await db.query(
         `select u.id, u.studio_id, u.name, u.email, u.role, u.hourly_rate_cents,
-                s.name as studio_name, s.currency, s.week_start, s.timezone
+                s.name as studio_name, s.currency, s.week_start, s.timezone, s.payment_terms_days
            from sessions ss
            join users u on u.id = ss.user_id
            join studios s on s.id = u.studio_id
@@ -92,6 +93,7 @@ export function attachSession(db: Db) {
           currency: r.currency,
           weekStart: r.week_start,
           timezone: r.timezone,
+          paymentTermsDays: r.payment_terms_days,
         };
       }
       next();
