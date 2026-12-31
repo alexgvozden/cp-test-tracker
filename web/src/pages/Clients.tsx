@@ -108,7 +108,7 @@ interface ClientPayments {
   client: { id: number; name: string };
   payments: { id: number; number: string; periodMonth: string; paidOn: string; currency: string; totalCents: number }[];
   totalCents: number;
-  lastPaidOn: string;
+  lastPaidOn: string | null;
 }
 
 function ClientPaymentsPanel({ clientId }: { clientId: number }) {
@@ -146,8 +146,8 @@ function ClientPaymentsPanel({ clientId }: { clientId: number }) {
         <>
           <p className="small muted mb-12">
             {data.payments.length} paid {data.payments.length === 1 ? 'invoice' : 'invoices'} ·{' '}
-            {formatMoney(data.totalCents, data.payments[0]?.currency ?? 'GBP')} received in total · last payment{' '}
-            {formatDate(data.lastPaidOn)}
+            {formatMoney(data.totalCents, data.payments[0]?.currency ?? 'GBP')} received in total
+            {data.lastPaidOn ? <> · last payment {formatDate(data.lastPaidOn)}</> : null}
           </p>
           <div className="table-wrap">
             <table className="table">

@@ -4,6 +4,9 @@ All notable changes to Quillmark are recorded here. The format follows Keep a Ch
 
 ## [Unreleased]
 
+### Fixed
+- The client payments panel now shows an empty list for a client with no paid invoices.
+
 ### Added
 - Projects page filters by client and budget state, with a budget health summary of the projects shown.
 - Studio seal on the sign-in page and invoice sheets, and payment timing on paid invoices.

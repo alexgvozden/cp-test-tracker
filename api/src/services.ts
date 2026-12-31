@@ -279,7 +279,7 @@ export async function clientPayments(db: Db, studio: Studio, clientId: number) {
       order by paid_at desc, id desc`,
     [studio.id, clientId],
   );
-  const lastPaidAt = paid.rows[0].paid_at.toISOString();
+  const lastPaidAt = paid.rows[0]?.paid_at ?? null;
   return {
     payments: paid.rows.map((r) => ({
       id: Number(r.id),
@@ -290,7 +290,7 @@ export async function clientPayments(db: Db, studio: Studio, clientId: number) {
       totalCents: Number(r.total_cents),
     })),
     totalCents: paid.rows.reduce((s, r) => s + Number(r.total_cents), 0),
-    lastPaidOn: localDate(new Date(lastPaidAt), studio.timezone),
+    lastPaidOn: lastPaidAt ? localDate(new Date(lastPaidAt), studio.timezone) : null,
   };
 }
 
