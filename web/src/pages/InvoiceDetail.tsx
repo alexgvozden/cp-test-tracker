@@ -114,7 +114,7 @@ export function InvoiceDetail() {
       <article className="invoice-sheet">
         <div className="invoice-top">
           <div className="invoice-brand">
-            <img src="/quillmark-seal.svg" alt="Studio seal" className="invoice-seal" width={56} height={56} />
+            <img src="/brand/quillmark-seal.svg" alt="Studio seal" className="invoice-seal" width={56} height={56} />
             <div>
               <div className="invoice-title">{invoice.studioName}</div>
               <p className="muted small">Quillmark Studio · Time and design services</p>

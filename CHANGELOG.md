@@ -5,6 +5,7 @@ All notable changes to Quillmark are recorded here. The format follows Keep a Ch
 ## [Unreleased]
 
 ### Fixed
+- The studio seal on invoice pages now loads from the correct folder.
 - The Team page workload report now loads in a single database query, so it opens promptly for studios with many time entries.
 - The client payments panel now shows an empty list for a client with no paid invoices.
 - The Projects page now shows its summary and project list when none of the projects have a budget in hours.

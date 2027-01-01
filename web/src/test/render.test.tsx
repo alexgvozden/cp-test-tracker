@@ -5,6 +5,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { SignIn } from '../pages/SignIn';
 import { StatusBadge } from '../pages/Invoices';
 import { WeeklyChart } from '../components/Chart';
+import invoiceDetailSource from '../pages/InvoiceDetail.tsx?raw';
 
 describe('pages render', () => {
   it('renders the sign-in page with the studio brand', () => {
@@ -24,6 +25,10 @@ describe('pages render', () => {
     expect(renderToString(<StatusBadge status="paid" />)).toContain('Paid');
     expect(renderToString(<StatusBadge status="late" />)).toContain('Late');
     expect(renderToString(<StatusBadge status="sent" />)).toContain('Sent');
+  });
+
+  it('loads the studio seal on the invoice page from the brand folder', () => {
+    expect(invoiceDetailSource).toContain('src="/brand/quillmark-seal.svg"');
   });
 
   it('draws the weekly bar chart as SVG with one bar per week', () => {
